@@ -248,10 +248,6 @@ const toggleMenu = () => {
   height: 80px;
 }
 
-.navbar-wrapper {
-  /* wrapper exists to ensure single root for template */
-}
-
 /* Brand Styles */
 .navbar-brand {
   font-weight: 700;
