@@ -27,7 +27,7 @@ const handleSubmit = async () => {
 
   try {
     await authStore.register(form.value)
-    await router.push('/dashboard')
+    await router.push('/login')
   } catch (err) {
     error.value = err.response?.data?.message || 'An error occurred during registration'
   } finally {

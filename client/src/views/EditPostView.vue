@@ -250,7 +250,7 @@ export default {
       <!-- Header -->
       <div class="edit-header">
         <div class="header-left">
-          <button @click="goBack" class="back-button">
+           <button @click="goBack" class="back-button"> 
             <svg
               width="20"
               height="20"
