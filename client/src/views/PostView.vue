@@ -49,10 +49,9 @@ export default {
   },
   methods: {
     async fetchPost() {
-      const route = useRoute()
       try {
         this.loading = true
-        const response = await axios.get(`/posts/${route.params.slug}`)
+        const response = await axios.get(`/posts/${this.$route.params.slug}`)
         if (!this.isMounted) return
         this.post = response.data
         await this.fetchComments()
@@ -67,9 +66,8 @@ export default {
       }
     },
     async fetchComments() {
-      const route = useRoute()
       try {
-        const response = await axios.get(`/posts/${route.params.slug}/comments`)
+        const response = await axios.get(`/posts/${this.$route.params.slug}/comments`)
         if (!this.isMounted) return
         this.comments = response.data
       } catch (err) {
@@ -77,11 +75,10 @@ export default {
       }
     },
     async submitComment() {
-      const route = useRoute()
       if (!this.newComment.trim()) return
       this.submitting = true
       try {
-        await axios.post(`/posts/${route.params.slug}/comments`, {
+        await axios.post(`/posts/${this.$route.params.slug}/comments`, {
           content: this.newComment,
         })
         this.newComment = ''
@@ -100,9 +97,8 @@ export default {
       }
     },
     async handleCommentReply(data) {
-      const route = useRoute()
       try {
-        await axios.post(`/posts/${route.params.slug}/comments`, {
+        await axios.post(`/posts/${this.$route.params.slug}/comments`, {
           content: data.content,
           parent_id: data.parentId,
         })
@@ -130,15 +126,13 @@ export default {
       }
     },
     async handleLike() {
-      const route = useRoute()
-      const router = useRouter()
       try {
         if (!this.authStore.isLoggedIn) {
-          router.push('/login')
+          this.$router.push('/login')
           return
         }
         const endpoint = this.post.is_liked ? 'unlike' : 'like'
-        const response = await axios.post(`/posts/${route.params.slug}/${endpoint}`)
+        const response = await axios.post(`/posts/${this.$route.params.slug}/${endpoint}`)
         this.post.likes_count = response.data.likes
         this.post.is_liked = response.data.is_liked
       } catch (err) {
@@ -152,12 +146,10 @@ export default {
       }
     },
     goBackToFeed() {
-      const router = useRouter()
-      router.push('/feeds')
+      this.$router.push('/feeds')
     },
     editPost() {
-      const router = useRouter()
-      router.push(`/posts/${this.post.slug}/edit`)
+      this.$router.push(`/posts/${this.post.slug}/edit`)
     },
     scrollToComments() {
       const commentsSection = document.querySelector('.comments-section')

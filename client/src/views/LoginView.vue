@@ -1,5 +1,4 @@
 <script>
-import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
 export default {
@@ -19,8 +18,9 @@ export default {
       this.loading = true
       this.error = null
       try {
-        await useAuthStore().login(this.form)
-        await useRouter().push('/dashboard')
+        const authStore = useAuthStore()
+        await authStore.login(this.form)
+        this.$router.push('/dashboard')
       } catch (err) {
         this.error = err.response?.data?.message || 'An error occurred during login'
       } finally {

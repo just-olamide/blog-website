@@ -1,5 +1,4 @@
 <script>
-import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
 export default {
@@ -26,8 +25,10 @@ export default {
       this.loading = true
       this.error = null
       try {
-        await useAuthStore().register(this.form)
-        await useRouter().push('/login')
+        // Use the Pinia store instance and router from this.$router
+        const authStore = useAuthStore()
+        await authStore.register(this.form)
+        this.$router.push('/login')
       } catch (err) {
         this.error = err.response?.data?.message || 'An error occurred during registration'
       } finally {

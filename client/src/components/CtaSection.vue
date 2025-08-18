@@ -33,7 +33,7 @@
 
             <!-- Subtitle -->
             <p class="cta-subtitle mb-5">
-              Join thousands of writers who are already sharing their thoughts on BlogSpace
+              Join thousands of writers who are already sharing their thoughts on MuseBoard
             </p>
 
             <!-- CTA Button -->

@@ -4,7 +4,7 @@
     <div class="container">
       <div class="row">
         <div class="col-12 text-center mb-5">
-          <h2 class="features-title">Why Choose BlogSpace?</h2>
+          <h2 class="features-title">Why Choose MuseBoard?</h2>
           <p class="features-subtitle">Everything you need to start sharing your stories</p>
         </div>
       </div>

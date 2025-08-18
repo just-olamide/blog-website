@@ -166,7 +166,7 @@ export default {
           formData.append('remove_image', '1')
         }
 
-        const response = await axios.put(`/posts/${this.post.slug}`, formData, {
+        const response = await axios.post(`/posts/${this.post.slug}`, formData, {
           headers: {
             'Content-Type': 'multipart/form-data',
           },
