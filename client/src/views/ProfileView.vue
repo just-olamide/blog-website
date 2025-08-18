@@ -308,7 +308,6 @@
 </template>
 
 <script>
-import { ref, onMounted, computed } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import CommentComponent from '@/components/CommentComponent.vue'
 import axios from '@/plugins/axios'
@@ -320,64 +319,71 @@ export default {
     ProfilePost,
     CommentComponent,
   },
-  setup() {
-    const user = ref(null)
-    const stats = ref({ posts: 0, likes: 0, comments: 0 })
-    const posts = ref([])
-    const currentPage = ref(1)
-    const hasMorePosts = ref(false)
-    const newPassword = ref('')
-    const confirmPassword = ref('')
-    const error = ref('')
-    const success = ref('')
-    const loading = ref(false)
-    const loadingMore = ref(false)
-
-    onMounted(async () => {
+  data() {
+    return {
+      user: null,
+      stats: { posts: 0, likes: 0, comments: 0 },
+      posts: [],
+      currentPage: 1,
+      hasMorePosts: false,
+      newPassword: '',
+      confirmPassword: '',
+      error: '',
+      success: '',
+      loading: false,
+      loadingMore: false,
+    }
+  },
+  computed: {
+    avatarUrl() {
+      return this.user?.avatar ? `http://localhost:8000/storage/${this.user.avatar}` : ''
+    },
+    joinedAt() {
+      if (!this.user?.created_at) return ''
+      const d = new Date(this.user.created_at)
+      return d.toLocaleString('en-US', { month: 'long', year: 'numeric' })
+    },
+  },
+  methods: {
+    async fetchProfile() {
       try {
-        loading.value = true
+        this.loading = true
         const [userRes, statsRes, postsRes] = await Promise.all([
           axios.get('/user'),
           axios.get('/profile/stats'),
           axios.get('/profile/posts?page=1'),
         ])
-        user.value = userRes.data
-        stats.value = statsRes.data
-        posts.value = postsRes.data.data
-        hasMorePosts.value = postsRes.data.current_page < postsRes.data.last_page
-        currentPage.value = postsRes.data.current_page
+        this.user = userRes.data
+        this.stats = statsRes.data
+        this.posts = postsRes.data.data
+        this.hasMorePosts = postsRes.data.current_page < postsRes.data.last_page
+        this.currentPage = postsRes.data.current_page
       } catch (err) {
-        error.value = 'Failed to load profile'
+        this.error = 'Failed to load profile'
       } finally {
-        loading.value = false
+        this.loading = false
       }
-    })
-
-    const loadMorePosts = async () => {
-      if (loadingMore.value || !hasMorePosts.value) return
-
+    },
+    async loadMorePosts() {
+      if (this.loadingMore || !this.hasMorePosts) return
       try {
-        loadingMore.value = true
-        const nextPage = currentPage.value + 1
+        this.loadingMore = true
+        const nextPage = this.currentPage + 1
         const response = await axios.get(`/profile/posts?page=${nextPage}`)
-
-        posts.value = [...posts.value, ...response.data.data]
-        hasMorePosts.value = response.data.current_page < response.data.last_page
-        currentPage.value = response.data.current_page
+        this.posts = [...this.posts, ...response.data.data]
+        this.hasMorePosts = response.data.current_page < response.data.last_page
+        this.currentPage = response.data.current_page
       } catch (err) {
         console.error('Failed to load more posts:', err)
       } finally {
-        loadingMore.value = false
+        this.loadingMore = false
       }
-    }
-
-    const handleLike = async (postId) => {
+    },
+    async handleLike(postId) {
       try {
-        const post = posts.value.find((p) => p.id === postId)
+        const post = this.posts.find((p) => p.id === postId)
         if (!post) return
-
         const postSlug = post.slug || post.id
-
         if (post.is_liked) {
           await axios.post(`/posts/${postSlug}/unlike`)
           post.is_liked = false
@@ -390,24 +396,18 @@ export default {
       } catch (err) {
         console.error('Failed to toggle like:', err)
       }
-    }
-
-    const handleComment = (postId) => {
-      // Navigate to post detail page where comments can be viewed/added
-      const post = posts.value.find((p) => p.id === postId)
+    },
+    handleComment(postId) {
+      const post = this.posts.find((p) => p.id === postId)
       if (post) {
-        // Navigate to the post page
         window.location.href = `/blog/${post.slug || post.id}`
       }
-    }
-
-    const handleShare = async (postId) => {
+    },
+    async handleShare(postId) {
       try {
-        const post = posts.value.find((p) => p.id === postId)
+        const post = this.posts.find((p) => p.id === postId)
         if (!post) return
-
         const shareUrl = `${window.location.origin}/blog/${post.slug || post.id}`
-
         if (navigator.share) {
           await navigator.share({
             title: post.title,
@@ -416,70 +416,50 @@ export default {
           })
         } else {
           await navigator.clipboard.writeText(shareUrl)
-          // You could show a toast notification here
           alert('Post link copied to clipboard!')
         }
       } catch (err) {
         console.error('Failed to share post:', err)
       }
-    }
-
-    const updateProfile = async () => {
-      error.value = ''
-      success.value = ''
-
-      if (newPassword.value && newPassword.value !== confirmPassword.value) {
-        error.value = 'Passwords do not match'
+    },
+    async updateProfile() {
+      this.error = ''
+      this.success = ''
+      if (this.newPassword && this.newPassword !== this.confirmPassword) {
+        this.error = 'Passwords do not match'
         return
       }
-
-      loading.value = true
+      this.loading = true
       try {
         const data = {
-          name: user.value.name,
-          email: user.value.email,
+          name: this.user.name,
+          email: this.user.email,
         }
-
-        if (newPassword.value) {
-          data.password = newPassword.value
-          data.password_confirmation = confirmPassword.value
+        if (this.newPassword) {
+          data.password = this.newPassword
+          data.password_confirmation = this.confirmPassword
         }
-
         await axios.put('/profile', data)
-        success.value = 'Profile updated successfully'
-        newPassword.value = ''
-        confirmPassword.value = ''
+        this.success = 'Profile updated successfully'
+        this.newPassword = ''
+        this.confirmPassword = ''
       } catch (err) {
-        error.value = err.response?.data?.message || 'Failed to update profile'
+        this.error = err.response?.data?.message || 'Failed to update profile'
       } finally {
-        loading.value = false
+        this.loading = false
       }
-    }
-
-    const avatarUrl = computed(() =>
-      user.value?.avatar ? `http://localhost:8000/storage/${user.value.avatar}` : '',
-    )
-    const joinedAt = computed(() => {
-      if (!user.value?.created_at) return ''
-      const d = new Date(user.value.created_at)
-      return d.toLocaleString('en-US', { month: 'long', year: 'numeric' })
-    })
-
-    // New comment-related methods
-    const timeAgo = (dateString) => {
+    },
+    timeAgo(dateString) {
       const now = new Date()
       const date = new Date(dateString)
       const diffInSeconds = Math.floor((now - date) / 1000)
-
       if (diffInSeconds < 60) return 'Just now'
       if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)} min ago`
       if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)} hours ago`
       return `${Math.floor(diffInSeconds / 86400)} days ago`
-    }
-
-    const toggleComments = async (post) => {
+    },
+    async toggleComments(post) {
       if (!post.showComments) {
-        // Load comments when showing for the first time
         try {
           const response = await axios.get(`/posts/${post.slug}/comments`)
           post.comments = response.data
@@ -489,18 +469,14 @@ export default {
         }
       }
       post.showComments = !post.showComments
-    }
-
-    const submitComment = async (post) => {
+    },
+    async submitComment(post) {
       if (!post.newComment?.trim()) return
-
       post.submitting = true
       try {
         const response = await axios.post(`/posts/${post.slug}/comments`, {
           content: post.newComment,
         })
-
-        // Add the new comment to the list
         if (!post.comments) post.comments = []
         post.comments.unshift(response.data)
         post.newComment = ''
@@ -511,16 +487,13 @@ export default {
       } finally {
         post.submitting = false
       }
-    }
-
-    const handleCommentReply = async (post, data) => {
+    },
+    async handleCommentReply(post, data) {
       try {
-        const response = await axios.post(`/posts/${post.slug}/comments`, {
+        await axios.post(`/posts/${post.slug}/comments`, {
           content: data.content,
           parent_id: data.parentId,
         })
-
-        // Refresh comments to show the new reply
         const commentsResponse = await axios.get(`/posts/${post.slug}/comments`)
         post.comments = commentsResponse.data
         post.comments_count = (post.comments_count || 0) + 1
@@ -528,30 +501,23 @@ export default {
         console.error('Error submitting reply:', error)
         alert('Error posting reply. Please try again.')
       }
-    }
-
-    const handleCommentUpdate = async (post, data) => {
+    },
+    async handleCommentUpdate(post, data) {
       try {
         await axios.put(`/comments/${data.commentId}`, {
           content: data.content,
         })
-
-        // Refresh comments to show the updated comment
         const response = await axios.get(`/posts/${post.slug}/comments`)
         post.comments = response.data
       } catch (error) {
         console.error('Error updating comment:', error)
         alert('Error updating comment. Please try again.')
       }
-    }
-
-    const handleCommentDelete = async (post, commentId) => {
+    },
+    async handleCommentDelete(post, commentId) {
       if (!confirm('Are you sure you want to delete this comment?')) return
-
       try {
         await axios.delete(`/comments/${commentId}`)
-
-        // Refresh comments to remove the deleted comment
         const response = await axios.get(`/posts/${post.slug}/comments`)
         post.comments = response.data
         post.comments_count = Math.max(0, (post.comments_count || 0) - 1)
@@ -559,43 +525,16 @@ export default {
         console.error('Error deleting comment:', error)
         alert('Error deleting comment. Please try again.')
       }
-    }
-
-    const viewPost = (post) => {
+    },
+    viewPost(post) {
       window.location.href = `/blog/${post.slug || post.id}`
-    }
-
-    const editPost = (post) => {
+    },
+    editPost(post) {
       window.location.href = `/posts/${post.slug}/edit`
-    }
-
-    return {
-      user,
-      stats,
-      posts,
-      hasMorePosts,
-      newPassword,
-      confirmPassword,
-      error,
-      success,
-      loading,
-      loadingMore,
-      updateProfile,
-      loadMorePosts,
-      handleLike,
-      handleComment,
-      handleShare,
-      avatarUrl,
-      joinedAt,
-      timeAgo,
-      toggleComments,
-      submitComment,
-      handleCommentReply,
-      handleCommentUpdate,
-      handleCommentDelete,
-      viewPost,
-      editPost,
-    }
+    },
+  },
+  mounted() {
+    this.fetchProfile()
   },
 }
 </script>

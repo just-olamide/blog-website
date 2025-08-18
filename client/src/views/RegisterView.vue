@@ -1,38 +1,40 @@
-<script setup>
-import { ref } from 'vue'
+<script>
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
-const router = useRouter()
-const authStore = useAuthStore()
-
-const form = ref({
-  name: '',
-  username: '',
-  email: '',
-  password: '',
-  password_confirmation: '',
-})
-const error = ref(null)
-const loading = ref(false)
-
-const handleSubmit = async () => {
-  if (form.value.password !== form.value.password_confirmation) {
-    error.value = 'Passwords do not match'
-    return
-  }
-
-  loading.value = true
-  error.value = null
-
-  try {
-    await authStore.register(form.value)
-    await router.push('/login')
-  } catch (err) {
-    error.value = err.response?.data?.message || 'An error occurred during registration'
-  } finally {
-    loading.value = false
-  }
+export default {
+  name: 'RegisterView',
+  data() {
+    return {
+      form: {
+        name: '',
+        username: '',
+        email: '',
+        password: '',
+        password_confirmation: '',
+      },
+      error: null,
+      loading: false,
+    }
+  },
+  methods: {
+    async handleSubmit() {
+      if (this.form.password !== this.form.password_confirmation) {
+        this.error = 'Passwords do not match'
+        return
+      }
+      this.loading = true
+      this.error = null
+      try {
+        await useAuthStore().register(this.form)
+        await useRouter().push('/login')
+      } catch (err) {
+        this.error = err.response?.data?.message || 'An error occurred during registration'
+      } finally {
+        this.loading = false
+      }
+    },
+  },
 }
 </script>
 

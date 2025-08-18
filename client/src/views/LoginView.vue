@@ -1,30 +1,33 @@
-<script setup>
-import { ref } from 'vue'
+<script>
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
-const router = useRouter()
-const authStore = useAuthStore()
-
-const form = ref({
-  email: '',
-  password: '',
-})
-const error = ref(null)
-const loading = ref(false)
-
-const handleSubmit = async () => {
-  loading.value = true
-  error.value = null
-
-  try {
-    await authStore.login(form.value)
-    await router.push('/dashboard')
-  } catch (err) {
-    error.value = err.response?.data?.message || 'An error occurred during login'
-  } finally {
-    loading.value = false
-  }
+export default {
+  name: 'LoginView',
+  data() {
+    return {
+      form: {
+        email: '',
+        password: '',
+      },
+      error: null,
+      loading: false,
+    }
+  },
+  methods: {
+    async handleSubmit() {
+      this.loading = true
+      this.error = null
+      try {
+        await useAuthStore().login(this.form)
+        await useRouter().push('/dashboard')
+      } catch (err) {
+        this.error = err.response?.data?.message || 'An error occurred during login'
+      } finally {
+        this.loading = false
+      }
+    },
+  },
 }
 </script>
 

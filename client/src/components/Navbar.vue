@@ -1,30 +1,35 @@
-<script setup>
-import { ref, computed } from 'vue'
+<script>
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
-const router = useRouter()
-const authStore = useAuthStore()
-
-// Reactive data
-const isMenuOpen = ref(false)
-
-// Computed
-const user = computed(() => authStore.user)
-const isAuthenticated = computed(() => authStore.isAuthenticated)
-
-// Methods
-const logout = async () => {
-  try {
-    await authStore.logout()
-    await router.push('/login')
-  } catch (error) {
-    console.error('Logout error:', error)
-  }
-}
-
-const toggleMenu = () => {
-  isMenuOpen.value = !isMenuOpen.value
+export default {
+  name: 'Navbar',
+  data() {
+    return {
+      isMenuOpen: false,
+    }
+  },
+  computed: {
+    user() {
+      return useAuthStore().user
+    },
+    isAuthenticated() {
+      return useAuthStore().isAuthenticated
+    },
+  },
+  methods: {
+    async logout() {
+      try {
+        await useAuthStore().logout()
+        await useRouter().push('/login')
+      } catch (error) {
+        console.error('Logout error:', error)
+      }
+    },
+    toggleMenu() {
+      this.isMenuOpen = !this.isMenuOpen
+    },
+  },
 }
 </script>
 

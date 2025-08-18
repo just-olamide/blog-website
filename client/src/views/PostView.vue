@@ -1,191 +1,179 @@
-<script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+<script>
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import axios from '@/plugins/axios'
 import CommentComponent from '@/components/CommentComponent.vue'
 
-const route = useRoute()
-const router = useRouter()
-const authStore = useAuthStore()
-
-// Reactive data
-const post = ref(null)
-const comments = ref([])
-const loading = ref(true)
-const error = ref(null)
-const newComment = ref('')
-const submitting = ref(false)
-const isMounted = ref(false)
-
-// Computed properties
-const currentUserId = computed(() => authStore.user?.id)
-
-const formattedDate = computed(() => {
-  if (!post.value) return ''
-  return new Date(post.value.created_at).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })
-})
-
-const timeAgo = computed(() => {
-  if (!post.value) return ''
-  const now = new Date()
-  const postDate = new Date(post.value.created_at)
-  const diffInSeconds = Math.floor((now - postDate) / 1000)
-
-  if (diffInSeconds < 60) return 'Just now'
-  if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)} min ago`
-  if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)} hours ago`
-  return `${Math.floor(diffInSeconds / 86400)} days ago`
-})
-
-const isOwner = computed(() => post.value?.user_id === currentUserId.value)
-
-// Methods
-const fetchPost = async () => {
-  try {
-    loading.value = true
-    const response = await axios.get(`/posts/${route.params.slug}`)
-
-    if (!isMounted.value) return
-
-    post.value = response.data
-    await fetchComments()
-  } catch (err) {
-    if (!isMounted.value) return
-
-    error.value = 'Failed to load post'
-    console.error('Error fetching post:', err)
-  } finally {
-    if (isMounted.value) {
-      loading.value = false
+export default {
+  name: 'PostView',
+  components: { CommentComponent },
+  data() {
+    return {
+      post: null,
+      comments: [],
+      loading: true,
+      error: null,
+      newComment: '',
+      submitting: false,
+      isMounted: false,
     }
-  }
-}
-
-const fetchComments = async () => {
-  try {
-    const response = await axios.get(`/posts/${route.params.slug}/comments`)
-
-    if (!isMounted.value) return
-
-    comments.value = response.data
-  } catch (err) {
-    console.error('Error fetching comments:', err)
-  }
-}
-
-const submitComment = async () => {
-  if (!newComment.value.trim()) return
-
-  submitting.value = true
-  try {
-    await axios.post(`/posts/${route.params.slug}/comments`, {
-      content: newComment.value,
-    })
-
-    newComment.value = ''
-    await fetchComments()
-  } catch (err) {
-    console.error('Error submitting comment:', err)
-    if (err.response?.status === 401) {
-      alert('Please log in to post a comment')
-    } else if (err.response?.status === 422) {
-      alert('Please check your comment content')
-    } else {
-      alert('Error posting comment. Please try again.')
-    }
-  } finally {
-    submitting.value = false
-  }
-}
-
-const handleCommentReply = async (data) => {
-  try {
-    await axios.post(`/posts/${route.params.slug}/comments`, {
-      content: data.content,
-      parent_id: data.parentId,
-    })
-    await fetchComments()
-  } catch (err) {
-    console.error('Error submitting reply:', err)
-  }
-}
-
-const handleCommentUpdate = async (data) => {
-  try {
-    await axios.put(`/comments/${data.id}`, {
-      content: data.content,
-    })
-    await fetchComments()
-  } catch (err) {
-    console.error('Error updating comment:', err)
-  }
-}
-
-const handleCommentDelete = async (commentId) => {
-  try {
-    await axios.delete(`/comments/${commentId}`)
-    await fetchComments()
-  } catch (err) {
-    console.error('Error deleting comment:', err)
-  }
-}
-
-const handleLike = async () => {
-  try {
-    if (!authStore.isLoggedIn) {
-      router.push('/login')
-      return
-    }
-
-    const endpoint = post.value.is_liked ? 'unlike' : 'like'
-    const response = await axios.post(`/posts/${route.params.slug}/${endpoint}`)
-
-    // Only update frontend state if API call succeeds
-    post.value.likes_count = response.data.likes
-    post.value.is_liked = response.data.is_liked
-  } catch (err) {
-    console.error('Error handling like:', err)
-
-    // If we get a 400 error, it means the states are out of sync
-    // Refresh the post data to get the correct state
-    if (err.response && err.response.status === 400) {
-      console.log('Like states out of sync, refreshing post data...')
-      if (isMounted.value) {
-        await fetchPost()
+  },
+  computed: {
+    authStore() {
+      return useAuthStore()
+    },
+    currentUserId() {
+      return this.authStore.user?.id
+    },
+    formattedDate() {
+      if (!this.post) return ''
+      return new Date(this.post.created_at).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      })
+    },
+    timeAgo() {
+      if (!this.post) return ''
+      const now = new Date()
+      const postDate = new Date(this.post.created_at)
+      const diffInSeconds = Math.floor((now - postDate) / 1000)
+      if (diffInSeconds < 60) return 'Just now'
+      if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)} min ago`
+      if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)} hours ago`
+      return `${Math.floor(diffInSeconds / 86400)} days ago`
+    },
+    isOwner() {
+      return this.post?.user_id === this.currentUserId
+    },
+  },
+  methods: {
+    async fetchPost() {
+      const route = useRoute()
+      try {
+        this.loading = true
+        const response = await axios.get(`/posts/${route.params.slug}`)
+        if (!this.isMounted) return
+        this.post = response.data
+        await this.fetchComments()
+      } catch (err) {
+        if (!this.isMounted) return
+        this.error = 'Failed to load post'
+        console.error('Error fetching post:', err)
+      } finally {
+        if (this.isMounted) {
+          this.loading = false
+        }
       }
-    }
-  }
+    },
+    async fetchComments() {
+      const route = useRoute()
+      try {
+        const response = await axios.get(`/posts/${route.params.slug}/comments`)
+        if (!this.isMounted) return
+        this.comments = response.data
+      } catch (err) {
+        console.error('Error fetching comments:', err)
+      }
+    },
+    async submitComment() {
+      const route = useRoute()
+      if (!this.newComment.trim()) return
+      this.submitting = true
+      try {
+        await axios.post(`/posts/${route.params.slug}/comments`, {
+          content: this.newComment,
+        })
+        this.newComment = ''
+        await this.fetchComments()
+      } catch (err) {
+        console.error('Error submitting comment:', err)
+        if (err.response?.status === 401) {
+          alert('Please log in to post a comment')
+        } else if (err.response?.status === 422) {
+          alert('Please check your comment content')
+        } else {
+          alert('Error posting comment. Please try again.')
+        }
+      } finally {
+        this.submitting = false
+      }
+    },
+    async handleCommentReply(data) {
+      const route = useRoute()
+      try {
+        await axios.post(`/posts/${route.params.slug}/comments`, {
+          content: data.content,
+          parent_id: data.parentId,
+        })
+        await this.fetchComments()
+      } catch (err) {
+        console.error('Error submitting reply:', err)
+      }
+    },
+    async handleCommentUpdate(data) {
+      try {
+        await axios.put(`/comments/${data.id}`, {
+          content: data.content,
+        })
+        await this.fetchComments()
+      } catch (err) {
+        console.error('Error updating comment:', err)
+      }
+    },
+    async handleCommentDelete(commentId) {
+      try {
+        await axios.delete(`/comments/${commentId}`)
+        await this.fetchComments()
+      } catch (err) {
+        console.error('Error deleting comment:', err)
+      }
+    },
+    async handleLike() {
+      const route = useRoute()
+      const router = useRouter()
+      try {
+        if (!this.authStore.isLoggedIn) {
+          router.push('/login')
+          return
+        }
+        const endpoint = this.post.is_liked ? 'unlike' : 'like'
+        const response = await axios.post(`/posts/${route.params.slug}/${endpoint}`)
+        this.post.likes_count = response.data.likes
+        this.post.is_liked = response.data.is_liked
+      } catch (err) {
+        console.error('Error handling like:', err)
+        if (err.response && err.response.status === 400) {
+          console.log('Like states out of sync, refreshing post data...')
+          if (this.isMounted) {
+            await this.fetchPost()
+          }
+        }
+      }
+    },
+    goBackToFeed() {
+      const router = useRouter()
+      router.push('/feeds')
+    },
+    editPost() {
+      const router = useRouter()
+      router.push(`/posts/${this.post.slug}/edit`)
+    },
+    scrollToComments() {
+      const commentsSection = document.querySelector('.comments-section')
+      if (commentsSection) {
+        commentsSection.scrollIntoView({ behavior: 'smooth' })
+      }
+    },
+  },
+  mounted() {
+    this.isMounted = true
+    this.fetchPost()
+  },
+  beforeUnmount() {
+    this.isMounted = false
+  },
 }
-
-const goBackToFeed = () => {
-  router.push('/feeds')
-}
-
-const editPost = () => {
-  router.push(`/posts/${post.value.slug}/edit`)
-}
-
-const scrollToComments = () => {
-  const commentsSection = document.querySelector('.comments-section')
-  if (commentsSection) {
-    commentsSection.scrollIntoView({ behavior: 'smooth' })
-  }
-}
-
-// Lifecycle hooks
-onMounted(() => {
-  isMounted.value = true
-  fetchPost()
-})
-
-onBeforeUnmount(() => {
-  isMounted.value = false
-})
 </script>
 
 <template>
