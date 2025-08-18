@@ -64,11 +64,13 @@ const router = createRouter({
   ],
 })
 
+
 router.beforeEach((to, from, next) => {
   const authStore = useAuthStore()
   const requiresAuth = to.matched.some((record) => record.meta.requiresAuth)
+  const token = localStorage.getItem('token')
 
-  if (requiresAuth && !authStore.isLoggedIn) {
+  if (requiresAuth && (!authStore.isLoggedIn && !token)) {
     next('/login')
   } else {
     next()
