@@ -28,7 +28,7 @@
             </svg>
           </div>
           <h1 class="brand-title">
-            <span class="blog-text">Blog</span><span class="space-text">Space</span>
+            <span class="blog-text">Muse</span><span class="space-text">Board</span>
           </h1>
         </div>
 

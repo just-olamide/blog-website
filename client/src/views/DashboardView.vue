@@ -40,7 +40,7 @@ export default {
     async fetchPosts() {
       try {
         this.loading = true
-        const response = await axios.get('/posts', {
+        const response = await axios.get('/profile/posts', {
           params: { user_posts: true },
         })
         this.posts = response.data.data
