@@ -9,65 +9,38 @@
       </div>
 
       <div class="row justify-content-center">
-        <!-- Blog Post 1 -->
-        <div class="col-lg-8 col-md-10 mb-5">
+        <div
+          v-for="post in posts"
+          :key="post.id"
+          class="col-lg-8 col-md-10 mb-5"
+        >
           <div class="blog-post-card">
             <div class="post-header">
-              <div class="author-avatar purple-avatar">S</div>
+              <div
+                class="author-avatar purple-avatar"
+                :style="{ background: 'linear-gradient(135deg, #a855f7 0%, #7c3aed 100%)' }"
+              >
+                {{ (post.user?.name || 'U').charAt(0).toUpperCase() }}
+              </div>
               <div class="author-info">
-                <h4 class="author-name">Sarah Chen</h4>
-                <p class="post-date">2 days ago</p>
+                <h4 class="author-name">{{ post.user?.name || 'Anonymous' }}</h4>
+                <p class="post-date">{{ new Date(post.created_at).toLocaleDateString() }}</p>
               </div>
             </div>
-
             <div class="post-content">
-              <h3 class="post-title">5 Morning Habits That Changed My Life</h3>
+              <h3 class="post-title">{{ post.title }}</h3>
               <p class="post-excerpt">
-                Discovering the power of morning routines transformed not just my days, but my
-                entire perspective on productivity and well-being...
+                {{ post.excerpt || post.content?.substring(0, 120) + '...' }}
               </p>
             </div>
-
             <div class="post-stats">
               <div class="stat-item">
                 <i class="bi bi-heart"></i>
-                <span>24</span>
+                <span>{{ post.likes_count || 0 }}</span>
               </div>
               <div class="stat-item">
                 <i class="bi bi-chat"></i>
-                <span>8 comments</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Blog Post 2 -->
-        <div class="col-lg-8 col-md-10 mb-5">
-          <div class="blog-post-card">
-            <div class="post-header">
-              <div class="author-avatar blue-avatar">M</div>
-              <div class="author-info">
-                <h4 class="author-name">Marcus Johnson</h4>
-                <p class="post-date">4 days ago</p>
-              </div>
-            </div>
-
-            <div class="post-content">
-              <h3 class="post-title">Building My First App: Lessons Learned</h3>
-              <p class="post-excerpt">
-                Six months ago, I was a complete beginner in programming. Today, I'm launching my
-                first mobile application...
-              </p>
-            </div>
-
-            <div class="post-stats">
-              <div class="stat-item">
-                <i class="bi bi-heart"></i>
-                <span>42</span>
-              </div>
-              <div class="stat-item">
-                <i class="bi bi-chat"></i>
-                <span>15 comments</span>
+                <span>{{ post.comments_count || 0 }} comments</span>
               </div>
             </div>
           </div>
@@ -78,8 +51,22 @@
 </template>
 
 <script>
+import axios from '@/plugins/axios'
 export default {
   name: 'BlogPostsSection',
+  data() {
+    return {
+      posts: [],
+    }
+  },
+  async mounted() {
+    try {
+      const { data } = await axios.get('/posts', { params: { public: true } })
+      this.posts = data.data || data
+    } catch (e) {
+      // handle error or show a message
+    }
+  },
 }
 </script>
 
