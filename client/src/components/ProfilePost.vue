@@ -92,6 +92,7 @@ export default {
       <!-- Post Image (if available) -->
       <div v-if="post.featured_image" class="post-image">
         <img :src="post.featured_image" :alt="post.title" />
+        
       </div>
     </div>
 

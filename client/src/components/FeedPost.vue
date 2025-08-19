@@ -32,13 +32,15 @@ export default {
       this.$emit('like', this.post.slug)
     },
     handleComment() {
-      this.$emit('comment', this.post.id)
+      this.$router.push({
+        path: `/blog/${this.post.slug || this.post.id}`,
+        query: { scrollToComments: '1' }
+      })
     },
     handleShare() {
       this.$emit('share', this.post.slug)
     },
     handleReadMore() {
-      // Navigate to post detail page
       this.$router.push(`/blog/${this.post.slug || this.post.id}`)
     },
   },
@@ -87,15 +89,15 @@ export default {
 
       <!-- Post Image (if available) -->
       <div v-if="post.featured_image" class="post-image">
-        <img :src="post.featured_image" :alt="post.title" />
+  <img :src="`http://localhost:8000/storage/${post.featured_image}`" :alt="post.title" />
       </div>
     </div>
 
     <!-- Post Tags -->
-    <div v-if="post.tags && post.tags.length > 0" class="post-tags">
+    <!-- <div v-if="post.tags && post.tags.length > 0" class="post-tags">
       <span v-for="tag in post.tags.slice(0, 3)" :key="tag.id" class="tag"> #{{ tag.name }} </span>
       <span v-if="post.tags.length > 3" class="more-tags"> +{{ post.tags.length - 3 }} more </span>
-    </div>
+    </div> -->
 
     <!-- Post Actions -->
     <div class="post-actions">
@@ -320,13 +322,13 @@ export default {
 }
 
 .post-image {
-  border-radius: 8px;
+  border-radius: 10px;
   overflow: hidden;
   margin-bottom: 1rem;
 }
 
 .post-image img {
-  width: 100%;
+  width: 20%;
   height: auto;
   object-fit: cover;
 }

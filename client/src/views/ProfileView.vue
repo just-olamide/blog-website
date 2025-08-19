@@ -192,7 +192,7 @@
               </div>
               <div v-if="post.featured_image" class="post-image">
                 <img
-                  :src="`http://localhost:8000/storage/${post.featured_image}`"
+                  :src="`${post.featured_image}`"
                   :alt="post.title"
                   @click="viewPost(post)"
                 />
@@ -861,8 +861,8 @@ export default {
 }
 
 .post-image img {
-  width: 100%;
-  height: 200px;
+  width: 20%;
+  height: auto;
   object-fit: cover;
   cursor: pointer;
   transition: transform 0.3s ease;

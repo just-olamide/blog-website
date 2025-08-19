@@ -47,7 +47,13 @@ export default {
       return this.post?.user_id === this.currentUserId
     },
   },
-  methods: {
+   methods: {
+    getImageUrl(image) {
+      if (!image) return '';
+      if (image.startsWith('http')) return image;
+      if (image.startsWith('storage/')) return `http://localhost:8000/${image}`;
+      return `http://localhost:8000/storage/${image}`;
+    },
     async fetchPost() {
       try {
         this.loading = true
@@ -263,7 +269,7 @@ export default {
 
         <!-- Featured Image (if exists) -->
         <div v-if="post.featured_image" class="post-image">
-          <img :src="post.featured_image" :alt="post.title" />
+          <img :src="getImageUrl(post.featured_image)" :alt="post.title" />
         </div>
 
         <!-- Post Stats -->
