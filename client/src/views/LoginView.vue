@@ -20,7 +20,7 @@ export default {
       try {
         const authStore = useAuthStore()
         await authStore.login(this.form)
-        this.$router.push('/dashboard')
+        this.$router.push('/feeds')
       } catch (err) {
         this.error = err.response?.data?.message || 'An error occurred during login'
       } finally {
