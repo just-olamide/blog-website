@@ -39,6 +39,9 @@
               <span class="dot">•</span>
               <span class="email">{{ user?.email }}</span>
             </div>
+            <div v-if="user?.bio" class="bio">
+              <p class="bio-text">{{ user.bio }}</p>
+            </div>
           </div>
           <RouterLink to="/profile/edit" class="edit-btn">
             <svg
@@ -600,12 +603,32 @@ export default {
 .meta {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 10px;
+  gap: 8px;
+  font-size: 14px;
   color: #64748b;
+  margin-top: 8px;
 }
+
+.meta svg {
+  flex-shrink: 0;
+}
+
 .dot {
   color: #cbd5e1;
+}
+
+.bio {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.bio-text {
+  font-size: 15px;
+  line-height: 1.6;
+  color: #4a5568;
+  margin: 0;
+  max-width: 500px;
 }
 
 .edit-btn {

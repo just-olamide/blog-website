@@ -61,17 +61,15 @@ export default {
   },
   async mounted() {
     try {
-      const { data } = await axios.get('/posts', { params: { public: true } })
-      this.posts = data.data || data
+      const { data } = await axios.get('/posts', { params: { public: true, limit: 3 } })
+      this.posts = (data.data || data).slice(0, 3)
     } catch (e) {
-      // handle error or show a message
     }
   },
 }
 </script>
 
 <style scoped>
-/* Blog Posts Section */
 .blog-posts-section {
   background-color: #f8f9fa;
   padding: 100px 0;
