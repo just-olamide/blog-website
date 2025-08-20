@@ -13,27 +13,98 @@ export default {
       loading: true,
       posts: [],
       error: null,
+      searchTimeout: null,
+      categories: [],
+      selectedCategory: '',
+      showCategoryFilter: false,
     }
   },
   computed: {
     authStore() {
       return useAuthStore()
     },
+    filteredAndSortedPosts() {
+      if (!this.posts || this.posts.length === 0) return []
+      
+      // First filter by category if selected
+      let filtered = this.posts
+      if (this.selectedCategory) {
+        filtered = this.posts.filter(post => 
+          post.category_id == this.selectedCategory || 
+          post.category?.id == this.selectedCategory
+        )
+      }
+      
+      // Then sort the filtered results
+      const sorted = [...filtered].sort((a, b) => {
+        switch (this.sortBy) {
+          case 'latest':
+            return new Date(b.created_at) - new Date(a.created_at)
+          
+          case 'oldest':
+            return new Date(a.created_at) - new Date(b.created_at)
+          
+          case 'popular':
+            const aPopularity = (a.likes_count || 0) + (a.views_count || 0) * 0.1
+            const bPopularity = (b.likes_count || 0) + (b.views_count || 0) * 0.1
+            return bPopularity - aPopularity
+          
+          case 'trending':
+            const aTrending = (a.comments_count || 0) * 3 + (a.likes_count || 0) * 2 + (a.views_count || 0) * 0.1
+            const bTrending = (b.comments_count || 0) * 3 + (b.likes_count || 0) * 2 + (b.views_count || 0) * 0.1
+            return bTrending - aTrending
+          
+          default:
+            return new Date(b.created_at) - new Date(a.created_at)
+        }
+      })
+      
+      return sorted
+    },
   },
   methods: {
-    handleSearch() {
-      console.log('Searching for:', this.searchQuery)
+    async handleSearch() {
+      if (this.searchTimeout) {
+        clearTimeout(this.searchTimeout)
+      }
+      this.searchTimeout = setTimeout(async () => {
+        await this.fetchFeed()
+      }, 300)
     },
     handleSortChange() {
-      console.log('Sorting by:', this.sortBy)
+    },
+    async clearSearch() {
+      this.searchQuery = ''
+      await this.fetchFeed()
     },
     handleFilter() {
-      console.log('Opening filter options')
+      this.showCategoryFilter = !this.showCategoryFilter
+    },
+    async fetchCategories() {
+      try {
+        const response = await axios.get('/categories')
+        this.categories = response.data
+      } catch (error) {
+        console.error('Error fetching categories:', error)
+      }
+    },
+    handleCategoryChange(categoryId) {
+      this.selectedCategory = categoryId
+      this.showCategoryFilter = false
+    },
+    clearCategoryFilter() {
+      this.selectedCategory = ''
+      this.showCategoryFilter = false
     },
     async fetchFeed() {
       try {
         this.loading = true
-        const params = { public: true, search: this.searchQuery }
+        this.error = null
+        const params = { 
+          public: true, 
+          search: this.searchQuery.trim(),
+          sort: this.sortBy 
+        }
         const { data } = await axios.get('/posts', { params })
         this.posts = data.data || data
       } catch (e) {
@@ -51,7 +122,6 @@ export default {
         const endpoint = post.is_liked ? 'unlike' : 'like'
         const response = await axios.post(`/posts/${postSlug}/${endpoint}`)
 
-        // Update the post in the local state
         this.posts = this.posts.map((p) =>
           p.slug === postSlug
             ? {
@@ -64,7 +134,6 @@ export default {
       } catch (err) {
         console.error('Error handling like:', err)
 
-        // If we get a 400 error, refresh the feed to get correct states
         if (err.response && err.response.status === 400) {
           console.log('Like states out of sync, refreshing feed...')
           await this.fetchFeed()
@@ -79,8 +148,8 @@ export default {
       navigator?.clipboard?.writeText?.(window.location.origin + '/blog/' + postSlug).catch(() => {})
     },
   },
-  mounted() {
-    this.fetchFeed()
+  async mounted() {
+    await Promise.all([this.fetchFeed(), this.fetchCategories()])
   },
 }
 </script>
@@ -160,29 +229,69 @@ export default {
                 placeholder="Search posts, authors, or topics..."
                 v-model="searchQuery"
                 @keyup.enter="handleSearch"
+                @input="handleSearch"
               />
+              <button 
+                v-if="searchQuery" 
+                @click="clearSearch" 
+                class="clear-search-btn"
+                type="button"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                  <path d="M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M6 6L18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </button>
             </div>
           </div>
 
           <div class="filter-section">
-            <button class="filter-btn" @click="handleFilter">
-              <svg
-                class="filter-icon"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M22 3H2L10 12.46V19L14 21V12.46L22 3Z"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            </button>
+            <div class="filter-wrapper">
+              <button class="filter-btn" @click="handleFilter" :class="{ active: selectedCategory || showCategoryFilter }">
+                <svg
+                  class="filter-icon"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M22 3H2L10 12.46V19L14 21V12.46L22 3Z"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+              
+              <!-- Category Filter Dropdown -->
+              <div v-if="showCategoryFilter" class="category-filter-dropdown">
+                <div class="filter-header">
+                  <span>Filter by Category</span>
+                  <button @click="clearCategoryFilter" class="clear-filter-btn">Clear</button>
+                </div>
+                <div class="category-list">
+                  <button 
+                    @click="handleCategoryChange('')" 
+                    class="category-item"
+                    :class="{ active: !selectedCategory }"
+                  >
+                    All Categories
+                  </button>
+                  <button 
+                    v-for="category in categories" 
+                    :key="category.id"
+                    @click="handleCategoryChange(category.id)" 
+                    class="category-item"
+                    :class="{ active: selectedCategory == category.id }"
+                  >
+                    {{ category.name }}
+                  </button>
+                </div>
+              </div>
+            </div>
 
             <div class="sort-dropdown">
               <select v-model="sortBy" @change="handleSortChange" class="sort-btn">
@@ -228,13 +337,13 @@ export default {
 
         <!-- Feed Content -->
         <div v-else class="feed-content">
-          <div v-if="posts.length === 0" class="placeholder-content">
+          <div v-if="filteredAndSortedPosts.length === 0" class="placeholder-content">
             <h3>No posts yet</h3>
             <p>Follow authors and topics to fill your feed.</p>
           </div>
           <div v-else class="feed-list">
             <FeedPost
-              v-for="post in posts"
+              v-for="post in filteredAndSortedPosts"
               :key="post.id"
               :post="post"
               @like="onLike"
@@ -367,10 +476,32 @@ export default {
   color: #94a3b8;
 }
 
+.clear-search-btn {
+  position: absolute;
+  right: 1rem;
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 0.25rem;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+  z-index: 2;
+}
+
+.clear-search-btn:hover {
+  color: #64748b;
+  background-color: #f1f5f9;
+}
+
 .filter-section {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+}
+
+.filter-wrapper {
+  position: relative;
 }
 
 .filter-btn {
@@ -391,6 +522,85 @@ export default {
   border-color: #3b82f6;
   color: #3b82f6;
   background-color: #f0f9ff;
+}
+
+.filter-btn.active {
+  border-color: #3b82f6;
+  color: #3b82f6;
+  background-color: #f0f9ff;
+}
+
+.category-filter-dropdown {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 0.5rem;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  min-width: 200px;
+  z-index: 1000;
+}
+
+.filter-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #e2e8f0;
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: #334155;
+}
+
+.clear-filter-btn {
+  background: none;
+  border: none;
+  color: #3b82f6;
+  font-size: 0.75rem;
+  cursor: pointer;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  transition: background-color 0.2s ease;
+}
+
+.clear-filter-btn:hover {
+  background-color: #f0f9ff;
+}
+
+.category-list {
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.category-item {
+  display: block;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  background: none;
+  border: none;
+  text-align: left;
+  color: #64748b;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.category-item:hover {
+  background-color: #f8fafc;
+  color: #334155;
+}
+
+.category-item.active {
+  background-color: #f0f9ff;
+  color: #3b82f6;
+  font-weight: 500;
+}
+
+.category-item:last-child {
+  border-bottom: none;
 }
 
 .sort-dropdown {
