@@ -341,15 +341,20 @@ export default {
             <h3>No posts yet</h3>
             <p>Follow authors and topics to fill your feed.</p>
           </div>
-          <div v-else class="feed-list">
-            <FeedPost
+          <div v-else class="row g-4">
+            <div 
               v-for="post in filteredAndSortedPosts"
               :key="post.id"
-              :post="post"
-              @like="onLike"
-              @comment="onComment"
-              @share="onShare"
-            />
+              class="col-12 col-md-6 col-lg-4"
+            >
+              <FeedPost
+                :post="post"
+                @like="onLike"
+                @comment="onComment"
+                @share="onShare"
+                class="h-100"
+              />
+            </div>
           </div>
         </div>
       </div>

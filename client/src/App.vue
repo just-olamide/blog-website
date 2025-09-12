@@ -34,6 +34,7 @@ main {
   width: 100%;
   margin: 0;
   padding: 1rem 0;
+  color: black;
   background-color: #f8f9fa;
   text-align: center;
 }

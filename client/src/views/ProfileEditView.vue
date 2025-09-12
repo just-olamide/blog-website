@@ -72,6 +72,7 @@ export default {
 .profile-edit-page {
   max-width: 600px;
   margin: 0 auto;
+  color: black;
   background: #fff;
   border-radius: 12px;
   box-shadow: 0 1px 3px rgba(0,0,0,0.08);

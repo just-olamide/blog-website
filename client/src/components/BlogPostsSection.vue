@@ -62,7 +62,7 @@ export default {
   async mounted() {
     try {
       const { data } = await axios.get('/posts', { params: { public: true, limit: 3 } })
-      this.posts = (data.data || data).slice(0, 3)
+      this.posts = (data.data || data).slice(0, 2)
     } catch (e) {
     }
   },

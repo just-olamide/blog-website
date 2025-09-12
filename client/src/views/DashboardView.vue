@@ -277,6 +277,9 @@ export default {
 .dashboard {
   min-height: calc(100vh - 56px - 72px);
 }
+.dashboard h1 {
+color: #3a5085;
+}
 
 .card {
   transition: transform 0.2s;

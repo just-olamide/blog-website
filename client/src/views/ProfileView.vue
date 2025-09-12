@@ -351,18 +351,33 @@ export default {
     async fetchProfile() {
       try {
         this.loading = true
-        const [userRes, statsRes, postsRes] = await Promise.all([
-          axios.get('/user'),
-          axios.get('/profile/stats'),
-          axios.get('/profile/posts?page=1'),
-        ])
+        
+        // Fetch user data first
+        const userRes = await axios.get('/user')
         this.user = userRes.data
-        this.stats = statsRes.data
-        this.posts = postsRes.data.data
+        
+        // Try to fetch stats, but don't fail if it's not available
+        try {
+          const statsRes = await axios.get('/profile/stats')
+          this.stats = statsRes.data
+        } catch (statsError) {
+          console.warn('Could not load profile stats:', statsError)
+          this.stats = {
+            posts: 0,
+            likes: 0,
+            comments: 0
+          }
+        }
+        
+        // Fetch posts
+        const postsRes = await axios.get('/profile/posts?page=1')
+        this.posts = postsRes.data.data || postsRes.data
         this.hasMorePosts = postsRes.data.current_page < postsRes.data.last_page
-        this.currentPage = postsRes.data.current_page
+        this.currentPage = postsRes.data.current_page || 1
+        
       } catch (err) {
-        this.error = 'Failed to load profile'
+        console.error('Error fetching profile:', err)
+        this.error = 'Failed to load profile data'
       } finally {
         this.loading = false
       }
@@ -808,6 +823,7 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .author-avatar img {

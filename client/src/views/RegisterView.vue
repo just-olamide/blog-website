@@ -14,18 +14,38 @@ export default {
       },
       error: null,
       loading: false,
+      errors: {
+        email: ''
+      }
     }
   },
   methods: {
+    validateEmail() {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+      if (!this.form.email) {
+        this.errors.email = 'Email is required'
+        return false
+      } else if (!emailRegex.test(this.form.email)) {
+        this.errors.email = 'Please enter a valid email address'
+        return false
+      } else {
+        this.errors.email = ''
+        return true
+      }
+    },
     async handleSubmit() {
+      if (!this.validateEmail()) {
+        return
+      }
+      
       if (this.form.password !== this.form.password_confirmation) {
         this.error = 'Passwords do not match'
         return
       }
+      
       this.loading = true
       this.error = null
       try {
-        // Use the Pinia store instance and router from this.$router
         const authStore = useAuthStore()
         await authStore.register(this.form)
         this.$router.push('/login')
@@ -68,7 +88,18 @@ export default {
 
           <div class="mb-3">
             <label for="email" class="form-label">Email address</label>
-            <input type="email" class="form-control" id="email" v-model="form.email" required />
+            <input 
+              type="email" 
+              class="form-control" 
+              id="email" 
+              v-model="form.email" 
+              @blur="validateEmail"
+              :class="{ 'is-invalid': errors.email }"
+              required 
+            />
+            <div v-if="errors.email" class="invalid-feedback">
+              {{ errors.email }}
+            </div>
           </div>
 
           <div class="mb-3">

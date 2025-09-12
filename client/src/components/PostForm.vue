@@ -52,7 +52,7 @@ export default {
     async fetchCategories() {
       try {
         const response = await axios.get('/categories')
-        this.categories = response.data
+        this.categories = response.data.data || response.data
       } catch (error) {
         console.error('Error fetching categories:', error)
       }
@@ -70,6 +70,21 @@ export default {
       this.form.featured_image = file
       this.imagePreview = URL.createObjectURL(file)
     },
+    validateForm() {
+      if (!this.form.title.trim()) {
+        this.error = 'Title is required'
+        return false
+      }
+      if (!this.form.content.trim()) {
+        this.error = 'Content is required'
+        return false
+      }
+      if (!this.form.category_id) {
+        this.error = 'Please select a category'
+        return false
+      }
+      return true
+    },
     handleFormSubmit() {
       // Show confirmation modal before actual submission
       this.showConfirmModal = true
@@ -82,6 +97,10 @@ export default {
       await this.handleSubmit()
     },
     async handleSubmit() {
+      if (!this.validateForm()) {
+        return
+      }
+      
       this.loading = true
       this.error = null
 
@@ -90,7 +109,7 @@ export default {
         Object.keys(this.form).forEach((key) => {
           if (key === 'featured_image' && this.form[key]) {
             formData.append(key, this.form[key])
-          } else {
+          } else if (this.form[key] !== null && this.form[key] !== undefined) {
             formData.append(key, this.form[key])
           }
         })
